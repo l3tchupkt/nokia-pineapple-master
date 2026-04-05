@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🍍 NokiaPine — WiFi Pineapple Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <!-- Animated Background -->
+  <canvas id="bg-canvas"></canvas>
+
+  <div class="layout">
+    <!-- Sidebar -->
+    <nav class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="logo">
+          <span class="logo-icon">🍍</span>
+          <div>
+            <div class="logo-title">NokiaPine</div>
+            <div class="logo-sub">WiFi Pineapple v1.0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="nav-status">
+        <div class="status-dot" id="status-dot"></div>
+        <span id="status-text">Connecting...</span>
+      </div>
+
+      <ul class="nav-links">
+        <li class="nav-item active" data-tab="dashboard">
+          <span class="nav-icon">📊</span> Dashboard
+        </li>
+        <li class="nav-item" data-tab="wifi">
+          <span class="nav-icon">📡</span> WiFi Control
+        </li>
+        <li class="nav-item" data-tab="clients">
+          <span class="nav-icon">👥</span> Client Monitor
+        </li>
+        <li class="nav-item" data-tab="dns">
+          <span class="nav-icon">🎯</span> DNS Spoof
+        </li>
+        <li class="nav-item" data-tab="captive">
+          <span class="nav-icon">🔐</span> Captive Portal
+        </li>
+        <li class="nav-item" data-tab="capture">
+          <span class="nav-icon">🦈</span> Packet Capture
+        </li>
+        <li class="nav-item" data-tab="terminal">
+          <span class="nav-icon">💻</span> Terminal
+        </li>
+        <li class="nav-item" data-tab="attacks">
+          <span class="nav-icon">⚔️</span> Attacks
+        </li>
+        <li class="nav-item" data-tab="settings">
+          <span class="nav-icon">⚙️</span> Settings
+        </li>
+        <li class="nav-item" data-tab="about">
+          <span class="nav-icon">👤</span> About
+        </li>
+      </ul>
+
+      <div class="sidebar-footer">
+        <div class="device-info">
+          <div class="device-name">Nokia G-2425G-A</div>
+          <div class="device-ip" id="current-ip">192.168.1.1</div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-toggle" id="menu-toggle">☰</button>
+          <h1 class="page-title" id="page-title">Dashboard</h1>
+        </div>
+        <div class="topbar-right">
+          <div class="live-time" id="live-time"></div>
+          <div class="alert-badge" id="alert-count">0 Alerts</div>
+        </div>
+      </header>
+
+      <!-- ─── DASHBOARD TAB ─── -->
+      <section class="tab active" id="tab-dashboard">
+        <div class="stats-grid">
+          <div class="stat-card" id="card-cpu">
+            <div class="stat-icon">🔲</div>
+            <div class="stat-info">
+              <div class="stat-label">CPU Usage</div>
+              <div class="stat-value" id="cpu-val">—</div>
+            </div>
+            <div class="stat-bar">
+              <div class="stat-bar-fill" id="cpu-bar"></div>
+            </div>
+          </div>
+          <div class="stat-card" id="card-ram">
+            <div class="stat-icon">💾</div>
+            <div class="stat-info">
+              <div class="stat-label">RAM Used</div>
+              <div class="stat-value" id="ram-val">—</div>
+            </div>
+            <div class="stat-bar">
+              <div class="stat-bar-fill" id="ram-bar"></div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">⏱️</div>
+            <div class="stat-info">
+              <div class="stat-label">Uptime</div>
+              <div class="stat-value" id="uptime-val">—</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">👥</div>
+            <div class="stat-info">
+              <div class="stat-label">Connected Clients</div>
+              <div class="stat-value" id="clients-val">—</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">📡</div>
+            <div class="stat-info">
+              <div class="stat-label">Rogue AP</div>
+              <div class="stat-value" id="ap-status-val">Inactive</div>
+            </div>
+            <div class="status-pill offline" id="ap-pill">OFFLINE</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">🦈</div>
+            <div class="stat-info">
+              <div class="stat-label">Packet Capture</div>
+              <div class="stat-value" id="cap-status-val">Idle</div>
+            </div>
+            <div class="status-pill offline" id="cap-pill">IDLE</div>
+          </div>
+        </div>
+
+        <div class="panels-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <span>📡 Quick WiFi Actions</span>
+              <span class="panel-badge" id="wifi-clients-badge">0 clients</span>
+            </div>
+            <div class="panel-body">
+              <div class="form-row">
+                <input class="input-field" id="q-ssid" placeholder="Target SSID to clone..." />
+                <button class="btn btn-primary" onclick="startEvilTwin()">Start Evil Twin</button>
+              </div>
+              <div class="form-row">
+                <button class="btn btn-danger" onclick="deauthAll()">⚡ Deauth All Clients</button>
+                <button class="btn btn-secondary" onclick="scanNetworks()">🔍 Scan Networks</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <span>🎯 DNS Spoof Quick-Add</span>
+            </div>
+            <div class="panel-body">
+              <div class="form-row">
+                <input class="input-field" id="q-domain" placeholder="Domain (e.g. google.com)" />
+                <input class="input-field" id="q-redirect" placeholder="Redirect IP" value="192.168.1.1" />
+              </div>
+              <button class="btn btn-primary" onclick="quickDNS()">➕ Add Spoof Rule</button>
+            </div>
+          </div>
+
+          <div class="panel full-width">
+            <div class="panel-header">
+              <span>📋 Live Activity Feed</span>
+              <span class="panel-badge live-badge">● LIVE</span>
+            </div>
+            <div class="panel-body">
+              <div class="log-feed" id="log-feed">
+                <div class="log-entry info">[NokiaPine] System initialized. Welcome.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─── WIFI TAB ─── -->
+      <section class="tab" id="tab-wifi">
+        <div class="panels-grid">
+          <div class="panel">
+            <div class="panel-header"><span>🔍 Network Scanner</span></div>
+            <div class="panel-body">
+              <button class="btn btn-primary" onclick="scanNetworks()" style="width:100%;margin-bottom:16px">Scan for
+                Nearby Networks</button>
+              <div class="network-list" id="network-list">
+                <div class="empty-state">Click scan to start...</div>
+              </div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-header"><span>📡 Rogue / Evil Twin AP Config</span></div>
+            <div class="panel-body">
+              <label class="form-label">SSID Name</label>
+              <input class="input-field" id="ap-ssid" placeholder="e.g. Airtel_FiberHome" />
+              <label class="form-label">Band</label>
+              <div class="toggle-group" style="margin-bottom:10px">
+                <button class="toggle-btn active" id="band-24" onclick="setBand('2.4')">2.4 GHz</button>
+                <button class="toggle-btn" id="band-50" onclick="setBand('5')">5 GHz</button>
+              </div>
+              <label class="form-label">Channel</label>
+              <select class="input-field" id="ap-channel">
+                <optgroup label="2.4 GHz" id="ch-24g">
+                  <option>1</option>
+                  <option>6</option>
+                  <option selected>11</option>
+                </optgroup>
+                <optgroup label="5 GHz" id="ch-5g" style="display:none">
+                  <option>36</option>
+                  <option>40</option>
+                  <option>44</option>
+                  <option>48</option>
+                  <option>52</option>
+                  <option>100</option>
+                  <option>149</option>
+                  <option>153</option>
+                  <option>157</option>
+                  <option>161</option>
+                </optgroup>
+              </select>
+              <label class="form-label">Mode</label>
+              <div class="toggle-group">
+                <button class="toggle-btn active" id="mode-open" onclick="setMode('open')">Open (No Pass)</button>
+                <button class="toggle-btn" id="mode-wpa" onclick="setMode('wpa')">WPA2 Clone</button>
+              </div>
+              <div style="margin-top:16px;display:flex;gap:8px">
+                <button class="btn btn-primary" onclick="startAP()" style="flex:1">▶ Start AP</button>
+                <button class="btn btn-danger" onclick="stopAP()" style="flex:1">■ Stop AP</button>
+              </div>
+            </div>
+          </div>
+          <div class="panel full-width">
+            <div class="panel-header"><span>⚡ Deauth / Jamming</span></div>
+            <div class="panel-body">
+              <div class="form-row">
+                <input class="input-field" id="deauth-mac" placeholder="Target MAC (or leave empty for broadcast)" />
+                <input class="input-field" id="deauth-bssid" placeholder="Target BSSID (AP MAC)" />
+                <button class="btn btn-danger" onclick="sendDeauth()">Send Deauth</button>
+              </div>
+              <p class="note">Note: aireplay-ng required. Falls back to raw disassoc frames if unavailable.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─── CLIENTS TAB ─── -->
+      <section class="tab" id="tab-clients">
+        <div class="panel">
+          <div class="panel-header">
+            <span>👥 Connected Clients</span>
+            <div>
+              <button class="btn btn-secondary btn-sm" onclick="loadClients()">🔄 Refresh</button>
+              <span class="panel-badge" id="clients-count-badge">0</span>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="table-wrapper">
+              <table class="data-table" id="clients-table">
+                <thead>
+                  <tr>
+                    <th>IP Address</th>
+                    <th>MAC Address</th>
+                    <th>Hostname</th>
+                    <th>Interface</th>
+                    <th>Since</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="clients-tbody">
+                  <tr>
+                    <td colspan="6" class="empty-state">Loading clients...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─── DNS SPOOF TAB ─── -->
+      <section class="tab" id="tab-dns">
+        <div class="panels-grid">
+          <div class="panel">
+            <div class="panel-header"><span>🎯 Add DNS Redirect Rule</span></div>
+            <div class="panel-body">
+              <label class="form-label">Domain</label>
+              <input class="input-field" id="dns-domain" placeholder="e.g. *.google.com" />
+              <label class="form-label">Redirect IP</label>
+              <input class="input-field" id="dns-ip" value="192.168.1.1" />
+              <label class="form-label">Note (optional)</label>
+              <input class="input-field" id="dns-note" placeholder="e.g. Facebook phish" />
+              <div style="margin-top:12px;display:flex;gap:8px">
+                <button class="btn btn-primary" onclick="addDNSRule()" style="flex:1">➕ Add Rule</button>
+                <button class="btn btn-secondary" onclick="flushDNS()" style="flex:1">🗑 Flush All</button>
+              </div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-header">
+              <span>📋 Active Spoof Rules</span>
+              <span class="panel-badge" id="dns-rules-count">0</span>
+            </div>
+            <div class="panel-body">
+              <div id="dns-rules-list" class="rules-list">
+                <div class="empty-state">No rules active</div>
+              </div>
+            </div>
+          </div>
+          <div class="panel full-width">
+            <div class="panel-header"><span>💡 Preset Redirects</span></div>
+            <div class="panel-body">
+              <div class="preset-grid">
+                <button class="btn btn-secondary" onclick="addPreset('*.google.com')">Google → Portal</button>
+                <button class="btn btn-secondary" onclick="addPreset('*.facebook.com')">Facebook → Portal</button>
+                <button class="btn btn-secondary" onclick="addPreset('*.instagram.com')">Instagram → Portal</button>
+                <button class="btn btn-secondary" onclick="addPreset('#')">Redirect ALL DNS → Portal</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─── CAPTIVE PORTAL TAB ─── -->
+      <section class="tab" id="tab-captive">
+        <div class="panels-grid">
+          <div class="panel">
+            <div class="panel-header"><span>🔐 Portal Config</span></div>
+            <div class="panel-body">
+              <label class="form-label">Portal Title</label>
+              <input class="input-field" id="cp-title" value="Free WiFi – Login Required" />
+              <label class="form-label">Organization Name</label>
+              <input class="input-field" id="cp-org" placeholder="e.g. Airtel Hotspot" />
+              <label class="form-label">Quick Style</label>
+              <select class="input-field" id="cp-style" onchange="loadPortalTemplate()">
+                <option value="generic">Generic Login</option>
+                <option value="airtel">Airtel Branded</option>
+                <option value="google">Google Account</option>
+                <option value="microsoft">Microsoft Login</option>
+                <option value="custom">Custom HTML ↓</option>
+              </select>
+              <div style="margin-top:12px;display:flex;gap:8px">
+                <button class="btn btn-primary" onclick="deployCaptive()" style="flex:1">🚀 Deploy Portal</button>
+                <button class="btn btn-danger" onclick="stopCaptive()" style="flex:1">■ Stop</button>
+              </div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-header"><span>🎣 Harvested Credentials</span>
+              <button class="btn btn-secondary btn-sm" onclick="clearCreds()">🗑 Clear</button>
+            </div>
+            <div class="panel-body">
+              <div class="table-wrapper">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Time</th>
+                      <th>IP</th>
+                      <th>Username</th>
+                      <th>Password</th>
+                    </tr>
+                  </thead>
+                  <tbody id="creds-tbody">
+                    <tr>
+                      <td colspan="4" class="empty-state">No credentials captured yet</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Custom HTML Editor -->
+          <div class="panel full-width">
+            <div class="panel-header">
+              <span>✏️ Custom HTML Editor</span>
+              <div style="display:flex;gap:8px">
+                <button class="btn btn-secondary btn-sm" onclick="previewPortal()">👁 Preview</button>
+                <button class="btn btn-primary btn-sm" onclick="saveCustomHtml()">💾 Save & Use</button>
+              </div>
+            </div>
+            <div class="panel-body" style="padding:0">
+              <textarea id="custom-html-editor" class="code-editor" spellcheck="false"
+                placeholder="Paste your custom HTML here...">&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+&lt;head&gt;
+  &lt;meta charset="UTF-8"&gt;
+  &lt;title&gt;Free WiFi Login&lt;/title&gt;
+  &lt;style&gt;
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0f1117; font-family: sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+    .card { background: #1a1d2e; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 40px; width: 380px; }
+    .logo { font-size: 40px; text-align: center; margin-bottom: 16px; }
+    h2 { color: #fff; text-align: center; margin-bottom: 8px; }
+    p  { color: #718096; text-align: center; font-size: 14px; margin-bottom: 24px; }
+    input { width: 100%; padding: 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: #fff; font-size: 14px; margin-bottom: 12px; outline: none; }
+    button { width: 100%; padding: 12px; background: linear-gradient(135deg,#3182ce,#2b6cb0); color: #fff; border: none; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;div class="card"&gt;
+    &lt;div class="logo"&gt;📶&lt;/div&gt;
+    &lt;h2&gt;Free WiFi Access&lt;/h2&gt;
+    &lt;p&gt;Sign in to access the internet&lt;/p&gt;
+    &lt;form method="POST" action="/portal/submit"&gt;
+      &lt;input name="username" type="text" placeholder="Email or Phone" required /&gt;
+      &lt;input name="password" type="password" placeholder="Password" required /&gt;
+      &lt;button type="submit"&gt;Connect&lt;/button&gt;
+    &lt;/form&gt;
+  &lt;/div&gt;
+&lt;/body&gt;
+&lt;/html&gt;</textarea>
+              <div class="editor-toolbar">
+                <span class="editor-status" id="html-status">Ready — Click "Save &amp; Use" to deploy this
+                  template</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Preview Modal -->
+        <div class="modal-overlay" id="preview-modal" onclick="closePreview()">
+          <div class="modal-card" onclick="event.stopPropagation()">
+            <div class="modal-header">
+              <span>Portal Preview</span>
+              <button class="btn btn-secondary btn-sm" onclick="closePreview()">✕ Close</button>
+            </div>
+            <iframe id="preview-iframe"
+              style="width:100%;height:500px;border:none;border-radius:0 0 12px 12px;background:#fff"></iframe>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─── PACKET CAPTURE TAB ─── -->
+      <section class="tab" id="tab-capture">
+        <div class="panels-grid">
+          <div class="panel">
+            <div class="panel-header"><span>🦈 Capture Settings</span></div>
+            <div class="panel-body">
+              <label class="form-label">Interface</label>
+              <select class="input-field" id="cap-iface">
+                <option>eth0</option>
+                <option>br0</option>
+                <option>ra0</option>
+                <option>any</option>
+              </select>
+              <label class="form-label">BPF Filter</label>
+              <input class="input-field" id="cap-filter" placeholder="e.g. tcp port 80 or port 443" />
+              <label class="form-label">Max Packets (0 = unlimited)</label>
+              <input class="input-field" id="cap-count" value="0" type="number" />
+              <div style="margin-top:12px;display:flex;gap:8px">
+                <button class="btn btn-primary" onclick="startCapture()" style="flex:1">▶ Start</button>
+                <button class="btn btn-danger" onclick="stopCapture()" style="flex:1">■ Stop</button>
+              </div>
+              <button class="btn btn-secondary" onclick="downloadPcap()" style="width:100%;margin-top:8px">⬇ Download
+                .pcap</button>
+              <div class="divider"></div>
+              <label class="form-label">Quick Filters</label>
+              <div class="preset-grid" style="margin-top:4px">
+                <button class="btn btn-secondary" onclick="setFilter('tcp port 80 or tcp port 443')">HTTP/S</button>
+                <button class="btn btn-secondary" onclick="setFilter('udp port 53')">DNS Only</button>
+                <button class="btn btn-secondary" onclick="setFilter('not arp and not icmp')">No ARP</button>
+                <button class="btn btn-secondary" onclick="setFilter('')">All Traffic</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Wireshark-style traffic -->
+          <div class="panel" style="grid-column: 2;">
+            <div class="panel-header">
+              <span>📊 Traffic Stats</span>
+              <span class="panel-badge live-badge" id="cap-live-badge">● IDLE</span>
+            </div>
+            <div class="panel-body">
+              <div class="traffic-stats">
+                <div class="ts-item"><span class="ts-label">Packets/s</span><span class="ts-val" id="ts-pps">0</span>
+                </div>
+                <div class="ts-item"><span class="ts-label">Total Packets</span><span class="ts-val"
+                    id="ts-total">0</span></div>
+                <div class="ts-item"><span class="ts-label">TCP</span><span class="ts-val" id="ts-tcp">0</span></div>
+                <div class="ts-item"><span class="ts-label">UDP</span><span class="ts-val" id="ts-udp">0</span></div>
+                <div class="ts-item"><span class="ts-label">DNS</span><span class="ts-val" id="ts-dns">0</span></div>
+                <div class="ts-item"><span class="ts-label">HTTP</span><span class="ts-val" id="ts-http">0</span></div>
+              </div>
+              <canvas id="traffic-chart" height="120" style="width:100%;margin-top:12px"></canvas>
+            </div>
+          </div>
+
+          <!-- Live Packet Feed -->
+          <div class="panel full-width">
+            <div class="panel-header">
+              <span>🔬 Live Packet Feed</span>
+              <div style="display:flex;align-items:center;gap:8px">
+                <input class="input-field" id="pkt-search" placeholder="Filter packets..." style="width:200px;margin:0"
+                  oninput="filterPackets()" />
+                <button class="btn btn-secondary btn-sm" onclick="clearPackets()">🗑 Clear</button>
+              </div>
+            </div>
+            <div class="panel-body" style="padding:0">
+              <table class="data-table" id="packet-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Time</th>
+                    <th>Source</th>
+                    <th>Destination</th>
+                    <th>Protocol</th>
+                    <th>Length</th>
+                    <th>Info</th>
+                  </tr>
+                </thead>
+                <tbody id="packet-tbody">
+                  <tr>
+                    <td colspan="7" class="empty-state">Start capture to see packets...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─── ATTACKS TAB ─── -->
+      <section class="tab" id="tab-attacks">
+        <div class="panels-grid">
+
+          <!-- SSID Beacon Flood -->
+          <div class="panel">
+            <div class="panel-header"><span>📡 SSID Beacon Flood</span><span class="panel-badge"
+                style="color:var(--danger)">OFFENSIVE</span></div>
+            <div class="panel-body">
+              <p style="color:var(--text-muted);font-size:12px;margin-bottom:12px">Broadcasts N fake SSIDs simultaneously
+                to crowd the WiFi spectrum and confuse victims.</p>
+              <label class="form-label">Number of Fake SSIDs</label>
+              <input class="input-field" id="flood-count" type="number" value="20" min="1" max="100" />
+              <div style="display:flex;gap:8px;margin-top:8px">
+                <button class="btn btn-danger" onclick="launchBeaconFlood()" style="flex:1">🌊 Start Flood</button>
+                <button class="btn btn-secondary" onclick="api('terminal/exec','POST',{cmd:'killall hostapd 2>/dev/null'})"
+                  style="flex:1">■ Stop</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ARP Poison / MITM -->
+          <div class="panel">
+            <div class="panel-header"><span>☠️ ARP Poison / MITM</span><span class="panel-badge"
+                style="color:var(--danger)">OFFENSIVE</span></div>
+            <div class="panel-body">
+              <p style="color:var(--text-muted);font-size:12px;margin-bottom:12px">Intercept all traffic between a target
+                and their gateway. Combine with packet capture to harvest data.</p>
+              <label class="form-label">Target IP</label>
+              <input class="input-field" id="arp-target" placeholder="e.g. 192.168.1.50" />
+              <label class="form-label">Gateway IP</label>
+              <input class="input-field" id="arp-gw" value="192.168.1.1" />
+              <div style="display:flex;gap:8px;margin-top:8px">
+                <button class="btn btn-danger" onclick="launchArpPoison()" style="flex:1">⚡ Start MITM</button>
+                <button class="btn btn-secondary" onclick="stopArpPoison()" style="flex:1">■ Stop</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- WPA2 Handshake Capture -->
+          <div class="panel">
+            <div class="panel-header"><span>🤝 WPA2 Handshake Capture</span></div>
+            <div class="panel-body">
+              <p style="color:var(--text-muted);font-size:12px;margin-bottom:12px">Capture WPA2 4-way handshake via
+                tcpdump. Use deauth to force reconnect.</p>
+              <label class="form-label">Target BSSID (AP MAC)</label>
+              <input class="input-field" id="hs-bssid" placeholder="e.g. AA:BB:CC:DD:EE:FF" />
+              <label class="form-label">Channel</label>
+              <input class="input-field" id="hs-ch" type="number" value="6" />
+              <div style="display:flex;gap:8px;margin-top:8px">
+                <button class="btn btn-primary" onclick="captureHandshake()" style="flex:1">▶ Capture</button>
+                <button class="btn btn-secondary" onclick="downloadHandshake()" style="flex:1">⬇ .pcap</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Network Scanner -->
+          <div class="panel">
+            <div class="panel-header"><span>🔭 Network Scanner</span></div>
+            <div class="panel-body">
+              <p style="color:var(--text-muted);font-size:12px;margin-bottom:12px">Ping-sweep the local subnet and show all
+                live hosts with MACs.</p>
+              <label class="form-label">Subnet (first 3 octets)</label>
+              <input class="input-field" id="scan-subnet" value="192.168.1" />
+              <button class="btn btn-primary" onclick="launchNetScan()" style="width:100%;margin-top:8px">🔍 Scan
+                Network</button>
+              <div class="log-feed" id="scan-output" style="height:120px;margin-top:10px">
+                <div class="log-entry info">Click Scan to discover hosts...</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- One-Click Full Attack Chain -->
+          <div class="panel full-width">
+            <div class="panel-header"><span>🎯 One-Click Full Attack Chain</span><span class="panel-badge"
+                style="color:var(--danger)">NUCLEAR</span></div>
+            <div class="panel-body">
+              <p style="color:var(--text-muted);font-size:12px;margin-bottom:16px">Executes the full attack pipeline
+                automatically: scan → evil twin → deauth → MITM → captive portal → harvest creds.</p>
+              <div style="display:flex;gap:10px;flex-wrap:wrap">
+                <button class="btn btn-danger" onclick="fullAttackChain()" style="flex:1;padding:14px">💣 LAUNCH FULL
+                  ATTACK</button>
+                <button class="btn btn-secondary" onclick="stopAllAttacks()" style="flex:1;padding:14px">■ STOP ALL</button>
+              </div>
+              <div class="log-feed" id="attack-log" style="height:100px;margin-top:12px"></div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ─── TERMINAL TAB ─── -->
+      <section class="tab" id="tab-terminal">
+        <div class="panel" style="height: calc(100vh - 180px)">
+          <div class="panel-header">
+            <span>💻 Remote Shell — <span id="term-user">root</span>@<span id="term-host">192.168.1.1</span></span>
+            <span class="panel-badge live-badge">● LIVE</span>
+          </div>
+          <div class="terminal-wrap">
+            <div class="terminal-output" id="term-output">
+              <div class="term-line"><span class="term-prompt">root@NokiaPine:~#</span> NokiaPine Terminal Ready.
+                Commands execute on router.</div>
+            </div>
+            <div class="terminal-input-row">
+              <span class="term-prompt" id="term-prompt">root@NokiaPine:~#</span>
+              <input class="terminal-input" id="term-input" placeholder="Enter command..." autofocus
+                autocomplete="off" />
+              <button class="btn btn-primary btn-sm" onclick="runCommand()">↵</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─── SETTINGS TAB ─── -->
+      <section class="tab" id="tab-settings">
+        <div class="panels-grid">
+          <div class="panel">
+            <div class="panel-header"><span>⚙️ NokiaPine Settings</span></div>
+            <div class="panel-body">
+              <label class="form-label">Change Admin Password</label>
+              <input class="input-field" id="new-pw" type="password" placeholder="New password..." />
+              <button class="btn btn-primary" onclick="changePassword()">Update Password</button>
+              <div class="divider"></div>
+              <label class="form-label">Portal Port (default: 8080)</label>
+              <input class="input-field" id="portal-port" value="8080" />
+              <button class="btn btn-secondary" onclick="saveSettings()">Save Settings</button>
+              <div class="divider"></div>
+              <button class="btn btn-danger" onclick="rebootRouter()">🔁 Reboot Router</button>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-header"><span>🌐 Network Control</span></div>
+            <div class="panel-body">
+              <label class="form-label">Custom DNS Server</label>
+              <div class="form-row">
+                <input class="input-field" id="custom-dns" placeholder="e.g. 1.1.1.1" />
+                <button class="btn btn-primary" onclick="setDNS()">Apply</button>
+              </div>
+              <label class="form-label">Firewall — Block Outbound Port</label>
+              <div class="form-row">
+                <input class="input-field" id="fw-port" placeholder="e.g. 7547" type="number" />
+                <button class="btn btn-danger" onclick="blockPort()">Block</button>
+              </div>
+              <label class="form-label">Run Shell Command on Router</label>
+              <div class="form-row">
+                <input class="input-field" id="quick-cmd" placeholder="e.g. ps w" />
+                <button class="btn btn-secondary" onclick="quickCmd()">Run</button>
+              </div>
+              <div class="log-feed" id="cmd-output" style="height:100px;margin-top:8px"></div>
+            </div>
+          </div>
+          <div class="panel full-width">
+            <div class="panel-header"><span>📦 Device Info</span></div>
+            <div class="panel-body" style="display:grid;grid-template-columns:1fr 1fr;gap:0">
+              <div class="info-row"><span>Model</span><span>Nokia G-2425G-A</span></div>
+              <div class="info-row"><span>Band</span><span>2.4 GHz + 5 GHz</span></div>
+              <div class="info-row"><span>CPU</span><span>MIPS 1004Kc (4 cores)</span></div>
+              <div class="info-row"><span>Firmware</span><span>3FE49362IJHK42</span></div>
+              <div class="info-row"><span>RAM</span><span>256 MB</span></div>
+              <div class="info-row"><span>Portal</span><span>NokiaPine v1.0</span></div>
+              <div class="info-row"><span>Root User</span><span>letchupkt (/bin/sh)</span></div>
+              <div class="info-row"><span>TR-069</span><span style="color:var(--success)">DISABLED</span></div>
+              <div class="info-row"><span>ISP Control</span><span style="color:var(--success)">REMOVED</span></div>
+              <div class="info-row"><span>Chipset</span><span>EcoNet EN7528</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ─── ABOUT TAB ─── -->
+      <section class="tab" id="tab-about">
+        <div class="about-hero">
+          <div class="about-avatar">
+            <span class="about-avatar-icon">🍍</span>
+          </div>
+          <div class="about-hero-text">
+            <div class="about-name">Lakshmikanthan K</div>
+            <div class="about-handle">@letchupkt</div>
+            <div class="about-role">Security Researcher · Hardware Hacker · Developer</div>
+            <div class="about-links">
+              <a class="about-link github" href="https://github.com/l3tchupkt" target="_blank">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                  <path
+                    d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.385-1.335-1.755-1.335-1.755-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 21.795 24 17.295 24 12c0-6.63-5.37-12-12-12" />
+                </svg>
+                github.com/l3tchupkt
+              </a>
+              <a class="about-link linkedin" href="https://linkedin.com/in/lakshmikanthank" target="_blank">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                  <path
+                    d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
+                </svg>
+                linkedin.com/in/lakshmikanthank
+              </a>
+            </div>
+          </div>
+        </div>
+        <div class="panels-grid" style="margin-top:24px">
+          <div class="panel">
+            <div class="panel-header"><span>🍍 About NokiaPine</span></div>
+            <div class="panel-body">
+              <p style="color:var(--text-muted);line-height:1.8;margin-bottom:14px">NokiaPine is a custom WiFi Pineapple
+                firmware overlay built on top of a rooted Nokia G-2425G-A (Airtel Xstream) router. It replaces the
+                ISP-locked web interface with a fully featured security research and network analysis dashboard.</p>
+              <div class="info-row"><span>Project</span><span>NokiaPine</span></div>
+              <div class="info-row"><span>Version</span><span>v1.0.0</span></div>
+              <div class="info-row"><span>Base Device</span><span>Nokia G-2425G-A</span></div>
+              <div class="info-row"><span>Chipset</span><span>EcoNet EN7528 (MIPS 1004Kc)</span></div>
+              <div class="info-row"><span>License</span><span>Personal Research Use Only</span></div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-header"><span>🛠️ Features</span></div>
+            <div class="panel-body">
+              <div class="feature-list">
+                <div class="feature-item"><span class="feat-dot ok">●</span> Permanent Root Shell (/bin/sh)</div>
+                <div class="feature-item"><span class="feat-dot ok">●</span> TR-069 / ACS Telemetry Disabled</div>
+                <div class="feature-item"><span class="feat-dot ok">●</span> ISP Bloatware Removed</div>
+                <div class="feature-item"><span class="feat-dot ok">●</span> Rogue / Evil Twin AP (2.4 + 5 GHz)</div>
+                <div class="feature-item"><span class="feat-dot ok">●</span> DNS Spoofing via dnsmasq</div>
+                <div class="feature-item"><span class="feat-dot ok">●</span> Captive Portal + Custom HTML</div>
+                <div class="feature-item"><span class="feat-dot ok">●</span> Live Wireshark-style Capture</div>
+                <div class="feature-item"><span class="feat-dot ok">●</span> Web Terminal (full root)</div>
+                <div class="feature-item"><span class="feat-dot ok">●</span> Client Monitor + Kick / Deauth</div>
+                <div class="feature-item"><span class="feat-dot ok">●</span> Full Firmware Dump (15 MTDs)</div>
+              </div>
+            </div>
+          </div>
+          <div class="panel full-width">
+            <div class="panel-header"><span>🔬 Research Stack</span></div>
+            <div class="panel-body" style="display:flex;gap:10px;flex-wrap:wrap">
+              <span class="tech-badge">Python 3</span><span class="tech-badge">pexpect</span>
+              <span class="tech-badge">SSH Tunneling</span><span class="tech-badge">AES-128-CBC</span>
+              <span class="tech-badge">tcpdump</span><span class="tech-badge">dnsmasq</span>
+              <span class="tech-badge">iptables</span><span class="tech-badge">MIPS RE</span>
+              <span class="tech-badge">BusyBox</span><span class="tech-badge">MTD / NAND</span>
+              <span class="tech-badge">TR-069 Exploitation</span><span class="tech-badge">GPON Hacking</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+
+</html>
